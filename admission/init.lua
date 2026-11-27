@@ -83,6 +83,7 @@ function M.register(protocol,name,capture,notify)
     if resolved then M.installed=true
     else
       M.unavailable=true
+      log(ERROR, "Multiplayer setup checks are off. The lobby check could not start.")
       log(WARNING,'Multiplayer admission is off: '..tostring(reason))
     end
   end

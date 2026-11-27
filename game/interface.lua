@@ -47,7 +47,10 @@ local resolved,reason=pcall(function()
     scheduleCommand=scheduleCommand,queueEntry=queue,scheduleEntry=schedule,
     queueBytes=queueContext,scheduleBytes=scheduleContext}
 end)
-if not resolved then log(WARNING,'Protocol: the native command interface is off: '..tostring(reason)) end
+if not resolved then
+  log(ERROR, "Replay commands are off. The game command interface could not be verified.")
+  log(WARNING, tostring(reason))
+end
 
 local function getNativeCommandInterface()
   assert(interface,'Protocol: the native command interface is unavailable for this game')
