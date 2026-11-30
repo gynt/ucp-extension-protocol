@@ -9,12 +9,14 @@ local interface = require("game.interface")
 local gameVersion = require("game.version")
 
 local PROTOCOL_REGISTRY = globals.PROTOCOL_REGISTRY
+local enabled=false
 
 ---@class protocol
 local namespace = {
   enable = function(self, config)
 
     require("game.hooks").setHooks()
+    enabled=true
 
     hooks.registerHookCallback("afterInit", function()
       gameVersion.setMultiplayerGameVersion()
@@ -43,6 +45,20 @@ local function argToProtocolNumber(p)
 end
 
 local knownProtocolTypes = require("game.knownProtocolTypes")
+
+---Register a lobby fingerprint provider. Capture must freeze its configuration
+---and return a lowercase SHA256. It is never called from simulation ticks.
+function namespace:registerMultiplayerAdmission(name, capture, notify)
+  return require('admission.init').register(self, name, capture, notify)
+end
+
+function namespace:multiplayerAdmissionVersion() return 1 end
+
+---Reuse the transport owner's native scheduler and command-buffer metadata.
+function namespace:getNativeCommandInterface()
+  assert(enabled,'Enable Protocol before requesting its native command interface')
+  return interface.getNativeCommandInterface()
+end
 
 ---Register a custom protocol. Note that an IMMEDIATE protocol (used to communicate information and events outside
 ---of the simulation) can only invoke another IMMEDIATE protocol, but never a LOCKSTEP protocol.
@@ -139,6 +155,7 @@ local _scheduleCommand = interface._scheduleCommand
 ---@param parameterBytes table table of bytes that represent the parameters to the protocol invocation
 ---@return nil
 function namespace:injectProtocol(protocol, player, time, parameterBytes)
+  assert(_scheduleCommand, 'Protocol: the received command scheduler is unavailable for this game')
   local protocolNumber = argToProtocolNumber(protocol)
   
   if PROTOCOL_REGISTRY[protocolNumber] == nil then 
@@ -254,4 +271,4 @@ function namespace:invokeProtocol(protocol, ...)
   error(string.format("illegal protocol number: %s", protocolNumber))
 end
 
-return namespace
+return namespace, { proxy = { ignored = {} } }
