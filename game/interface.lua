@@ -6,10 +6,7 @@ local schedulePattern='56 8B F1 81 BE ? ? ? ? C8 00 00 00 0F 8D 15 02 00 00 80 7
 
 local caller=core.AOBScan(queueCaller)
 local queue=caller+5+core.readInteger(caller+1)
--- The transport needs only the scheduler's entry; the replay interface below checks its full body.
-local schedule=core.AOBScan('56 8B F1 81 ? ? ? ? ? ? ? ? ?')
 local queueCommand=core.exposeCode(queue,2,1)
-local scheduleCommand=core.exposeCode(schedule,5,1)
 
 local function verify(address,pattern,name)
   assert(matchesAOB(pattern,address),'Protocol has a modified or occupied '..name)
@@ -19,8 +16,11 @@ end
 
 -- The native command interface for replay consumers is optional: it needs the
 -- scheduler's exact instructions and command-buffer layout.
-local interface
+local interface,scheduleCommand
 local resolved,reason=pcall(function()
+  -- The transport needs only the scheduler's entry; the checks below cover its full body.
+  local schedule=core.AOBScan('56 8B F1 81 ? ? ? ? ? ? ? ? ?')
+  scheduleCommand=core.exposeCode(schedule,5,1)
   local queueContext=verify(queue,queuePattern,'command queue')
   local scheduleContext=verify(schedule,schedulePattern,'received command scheduler')
   local handler=common.MULTIPLAYER_HANDLER_ADDRESS

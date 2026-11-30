@@ -155,6 +155,7 @@ local _scheduleCommand = interface._scheduleCommand
 ---@param parameterBytes table table of bytes that represent the parameters to the protocol invocation
 ---@return nil
 function namespace:injectProtocol(protocol, player, time, parameterBytes)
+  assert(_scheduleCommand, 'Protocol: the received command scheduler is unavailable for this game')
   local protocolNumber = argToProtocolNumber(protocol)
   
   if PROTOCOL_REGISTRY[protocolNumber] == nil then 
